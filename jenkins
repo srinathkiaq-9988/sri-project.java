@@ -1,0 +1,26 @@
+pipeline {
+  agent any
+  stages {
+    stage('Code') {
+      steps {
+        deleteDir()
+        sh 'git clone https://github.com/srinathkiaq-9988/sri-project.java.git'
+      }
+    }
+    stage('Build') {
+      steps { sh 'cp "Java code" Main.java && mkdir -p classes && javac -d classes Main.java' }
+    }
+    stage('Analysis') {
+      steps {
+        withSonarQubeEnv('sonar') {
+          sh "${tool 'scanner'}/bin/sonar-scanner -Dsonar.projectKey=Simple-java -Dsonar.sources=. -Dsonar.java.binaries=classes"
+        }
+      }
+    }
+    stage('Quality Gate') {
+      steps {
+        timeout(time: 5, unit: 'MINUTES') { waitForQualityGate abortPipeline: true }
+      }
+    }
+  }
+}
